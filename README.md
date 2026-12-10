@@ -151,6 +151,8 @@ No root-level license has been selected for this repository yet. The `license` f
 
 The repository includes a Render Blueprint in `render.yaml` and a Vercel SPA rewrite in `frontend/vercel.json`. This prepares deployment configuration; you still need to create the provider services and supply your production domains and secrets.
 
+The Blueprint explicitly selects Render's **Free** web-service plan. Together with Atlas Free and Vercel Hobby, this avoids a recurring service charge, but free tiers have limits: Render sleeps after 15 minutes without traffic and can take about a minute to wake. Review each provider's billing page and do not upgrade plans or enable paid add-ons if you need to stay at $0.
+
 ### 1. Provision MongoDB Atlas
 
 1. Create an Atlas project and cluster, then create a database user with a strong password.

@@ -3,6 +3,7 @@ services:
     name: notesapp-api
     runtime: node
     region: singapore
+    plan: free
     rootDir: backend
     buildCommand: npm install
     startCommand: npm start
