@@ -31,3 +31,15 @@ export const deleteNote = async (id) => {
   )
   return response.data
 }
+
+export const importCsv = async (file) => {
+  const formData = new FormData()
+  formData.append("file", file)
+  const response = await api.post("/notes/import-csv", formData, {
+    ...getAuthConfig(),
+    headers: {
+      ...getAuthConfig().headers,
+    },
+  })
+  return response.data
+}

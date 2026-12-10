@@ -56,7 +56,7 @@ cd mern-notes-app
 cd backend
 npm install
 
-cd ../notes-app
+cd ../frontend
 npm install
 ```
 
@@ -83,7 +83,7 @@ Edit `backend/.env` and set a unique `JWT_SECRET` of at least 32 characters. Kee
 | `JWT_SECRET` | Secret used to sign and verify auth tokens | Required; at least 32 characters |
 | `CORS_ORIGIN` | Comma-separated allowed browser origins | `http://localhost:5173` |
 
-For a non-default API URL, copy `notes-app/.env.example` to `notes-app/.env` and set `VITE_API_BASE_URL`. Restart Vite after changing frontend environment variables.
+For a non-default API URL, copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_BASE_URL`. Restart Vite after changing frontend environment variables.
 
 ### 3. Start the backend
 
@@ -101,7 +101,7 @@ After MongoDB connects successfully, the API is available at `http://localhost:3
 In a second terminal:
 
 ```sh
-cd notes-app
+cd frontend
 npm run dev
 ```
 
@@ -109,10 +109,28 @@ Open the local URL printed by Vite. The frontend API client currently targets `h
 
 Create an account at `/signup`, then sign in at `/login`. The browser stores the JWT in local storage and sends it to protected Notes and category routes. Use **Sign out** to remove the token.
 
+New signups always receive the `user` role. To grant or remove admin access, first create the account, then from `backend/` run:
+
+```sh
+npm run set-role -- admin alice@example.com
+```
+
+Use `user` instead of `admin` to revoke admin access. This command updates MongoDB directly and requires database credentials; there is no public admin-promotion endpoint. Admin-only category permissions read the current database role, so revocation applies to API requests immediately. Sign out and back in to refresh the role shown in the frontend.
+
+On the Home page, use **Import CSV** to import notes. CSV files must be at most 2 MB, contain a header and up to 1,000 data rows, and include `title` and `content` columns. An optional `category` column accepts an existing category name or ID. For example:
+
+```csv
+title,content,category
+"Shopping list","Apples, bread, milk",Personal
+Meeting notes,"Discuss launch plan",2
+```
+
+Every imported note belongs to the currently signed-in user.
+
 ### 5. Build the frontend
 
 ```sh
-cd notes-app
+cd frontend
 npm run build
 ```
 
@@ -129,7 +147,7 @@ No root-level license has been selected for this repository yet. The `license` f
 
 ## Production Deployment
 
-The repository includes a Render Blueprint in `render.yaml` and a Vercel SPA rewrite in `notes-app/vercel.json`. This prepares deployment configuration; you still need to create the provider services and supply your production domains and secrets.
+The repository includes a Render Blueprint in `render.yaml` and a Vercel SPA rewrite in `frontend/vercel.json`. This prepares deployment configuration; you still need to create the provider services and supply your production domains and secrets.
 
 ### 1. Provision MongoDB Atlas
 
@@ -149,10 +167,10 @@ To configure Render manually, choose **Node**, set the root directory to `backen
 
 ### 3. Deploy the frontend to Vercel
 
-1. Import the GitHub repository in Vercel and set **Root Directory** to `notes-app`.
+1. Import the GitHub repository in Vercel and set **Root Directory** to `frontend`.
 2. Set build command to `npm run build` and output directory to `dist`. The default `npm install` install command is sufficient.
 3. Set `VITE_API_BASE_URL` in the Vercel Production environment to the Render URL plus `/api`, e.g. `https://notesapp-api.onrender.com/api`.
-4. Deploy. The `notes-app/vercel.json` rewrite serves `index.html` for client-side routes. Add the exact Vercel origin to Render's `CORS_ORIGIN`.
+4. Deploy. The `frontend/vercel.json` rewrite serves `index.html` for client-side routes. Add the exact Vercel origin to Render's `CORS_ORIGIN`.
 5. Redeploy/restart the affected service after changing environment variables.
 
 ### 4. Live smoke-test checklist
@@ -184,14 +202,15 @@ All routes are prefixed with `/api`.
 |---|---|---|---|
 | `POST` | `/auth/signup` | Create an account | No |
 | `POST` | `/auth/login` | Sign in and receive a JWT | No |
-| `POST` | `/category/add-cat` | Create a shared category | Bearer JWT |
+| `POST` | `/category/add-cat` | Create a shared category | Admin JWT |
 | `GET` | `/category/get-cat` | List shared categories | Bearer JWT |
-| `PUT` | `/category/update_cat/:id` | Update a shared category | Bearer JWT |
-| `DELETE` | `/category/delete_cat/:id` | Delete a shared category | Bearer JWT |
+| `PUT` | `/category/update_cat/:id` | Update a shared category | Admin JWT |
+| `DELETE` | `/category/delete_cat/:id` | Delete a shared category | Admin JWT |
 | `POST` | `/notes/add-note` | Create a note | Bearer JWT |
 | `GET` | `/notes/get-notes` | List the signed-in user's notes | Bearer JWT |
 | `PUT` | `/notes/update-note/:id` | Update an owned note | Bearer JWT |
 | `DELETE` | `/notes/delete-note/:id` | Delete an owned note | Bearer JWT |
+| `POST` | `/notes/import-csv` | Import notes from multipart form field `file` | Bearer JWT |
 
 ## Current Limitations
 

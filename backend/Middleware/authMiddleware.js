@@ -37,7 +37,7 @@ const authMiddleware = (req, res, next) => {
             })
         }
 
-        req.user = { ...decoded, userId }
+        req.user = { ...decoded, userId, role: decoded.role || "user" }
         return next()
     } catch (error) {
         return res.status(403).json({

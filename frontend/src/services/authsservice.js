@@ -4,6 +4,19 @@ const TOKEN_KEY = "token"
 
 export const getAuthToken = () => window.localStorage.getItem(TOKEN_KEY)
 
+export const getAuthRole = () => {
+  const token = getAuthToken()
+  if (!token) return null
+  try {
+    const payload = token.split(".")[1]
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/")
+    const decoded = JSON.parse(window.atob(base64))
+    return decoded.role || "user"
+  } catch {
+    return null
+  }
+}
+
 export const getAuthConfig = () => {
   const token = getAuthToken()
   if (!token) {

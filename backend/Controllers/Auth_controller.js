@@ -71,7 +71,8 @@ const signup = async (req, res) => {
         await user_model.create({
             username,
             email,
-            password: hashedPassword
+            password: hashedPassword,
+            role: "user"
         })
 
         return res.status(201).json({
@@ -128,7 +129,13 @@ const signin = async (req, res) => {
         }
 
         const token = jwt.sign(
-            { id: user._id, username: user.username, email: user.email },
+            {
+                id: user._id,
+                userId: user._id,
+                username: user.username,
+                email: user.email,
+                role: user.role || "user"
+            },
             process.env.JWT_SECRET,
             { expiresIn: "1h" }
         )

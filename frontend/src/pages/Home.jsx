@@ -3,7 +3,7 @@ import { FaPlus } from "react-icons/fa"
 import { MdDelete, MdEdit } from "react-icons/md"
 import Hero from "../components/Hero";
 import { get_categories } from "../services/categoryservice"
-import { addNote, deleteNote, getNotes, updateNote } from "../services/notesService"
+import { addNote, deleteNote, getNotes, importCsv, updateNote } from "../services/notesService"
 
 const getErrorMessage = (error) =>
   error.response?.data?.message || error.message || "Something went wrong. Please try again."
@@ -19,6 +19,8 @@ function Home() {
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingNote, setEditingNote] = useState(null)
   const [form, setForm] = useState({ title: "", content: "", category: "" })
+  const [isImporting, setIsImporting] = useState(false)
+  const [importMessage, setImportMessage] = useState("")
 
   const loadNotes = useCallback(async () => {
     setIsLoading(true)
@@ -103,12 +105,41 @@ function Home() {
     }
   }
 
+  const handleCsvImport = async (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    setIsImporting(true)
+    setError("")
+    setImportMessage("")
+    try {
+      const response = await importCsv(file)
+      setImportMessage(response.message)
+      await loadNotes()
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || getErrorMessage(requestError))
+    } finally {
+      setIsImporting(false)
+      event.target.value = ""
+    }
+  }
+
   return (
     <>
       <Hero onCreateNote={openCreateForm} />
       <main className="max-w-6xl mx-auto px-6 py-8">
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-2xl font-bold text-slate-900">Your notes</h1>
+          <div className="flex items-center gap-2">
+          <label className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            {isImporting ? "Importing…" : "Import CSV"}
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              className="hidden"
+              disabled={isImporting}
+              onChange={handleCsvImport}
+            />
+          </label>
           <button
             type="button"
             onClick={openCreateForm}
@@ -116,11 +147,17 @@ function Home() {
           >
             <FaPlus /> New note
           </button>
+          </div>
         </div>
 
         {error && (
           <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-red-700">
             {error}
+          </p>
+        )}
+        {importMessage && (
+          <p role="status" className="mt-4 rounded-lg bg-green-50 p-3 text-green-700">
+            {importMessage}
           </p>
         )}
 

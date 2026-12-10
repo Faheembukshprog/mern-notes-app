@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import {  add_categories ,get_categories ,delete_categories  } from '../services/categoryservice'
 import { MdDelete ,MdEdit } from "react-icons/md";
+import { getAuthRole } from "../services/authsservice";
 
 
 function Category() {
@@ -8,6 +9,7 @@ function Category() {
     const [cat_name, setCat_name] = useState("")
     const [error, setError] = useState("")
     const [isLoading, setIsLoading] = useState(true)
+    const isAdmin = getAuthRole() === "admin"
 
    async function fetch_categories(){
     setError("")
@@ -52,7 +54,7 @@ useEffect(()=>{
       <h2 className='text-2xl font-bold'>Categories</h2>
       {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
 
-      <form 
+      {isAdmin && <form
       onSubmit={add_cat}
       className='bg-white rounded-xl shadow-sm p-5 mt-6 flex gap-2' >
 
@@ -65,7 +67,7 @@ useEffect(()=>{
         <button className='bg-green-800 text-white rounded-lg text-sm px-5 py-2'
         type='submit'>Add</button>
 
-      </form>
+      </form>}
     
       {isLoading ? (
         <p role="status" className="mt-6">Loading categories…</p>
@@ -75,7 +77,7 @@ useEffect(()=>{
             <div key={category._id} className="rounded-xl bg-white p-5 shadow-sm">
               <div className="flex justify-between">
                 <h3>{category.category_name}</h3>
-                <span className="flex gap-2">
+                {isAdmin && <span className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => delete_category(category._id)}
@@ -85,7 +87,7 @@ useEffect(()=>{
                     <MdDelete />
                   </button>
                   <MdEdit className="text-green-700" />
-                </span>
+                </span>}
               </div>
             </div>
           ))}

@@ -18,6 +18,7 @@ const notes_controller = require("../Controllers/notes_controller")
 const authMiddleware = require("../Middleware/authMiddleware")
 const { loadConfig } = require("../config")
 const { nextCategoryId } = require("../utils/categoryId")
+const requireRole = require("../Middleware/roleMiddleware")
 
 const userId = "507f1f77bcf86cd799439011"
 const noteId = "507f191e810c19729de860ea"
@@ -171,6 +172,7 @@ test("signup trims user fields, normalizes email, and preserves password", async
     const originalFindOne = User_model.findOne
     const originalCreate = User_model.create
     const originalHash = bcrypt.hash
+    const originalInitialAdminEmails = process.env.INITIAL_ADMIN_EMAILS
     let savedUser
     let hashedValue
     User_model.findOne = async () => null
@@ -181,6 +183,7 @@ test("signup trims user fields, normalizes email, and preserves password", async
         hashedValue = value
         return "hashed-password"
     }
+    process.env.INITIAL_ADMIN_EMAILS = "alice@example.com"
 
     try {
         const res = responseRecorder()
@@ -195,11 +198,17 @@ test("signup trims user fields, normalizes email, and preserves password", async
         assert.equal(savedUser.username, "Alice")
         assert.equal(savedUser.email, "alice@example.com")
         assert.equal(savedUser.password, "hashed-password")
+        assert.equal(savedUser.role, "user")
         assert.equal(hashedValue, "  long secure password  ")
     } finally {
         User_model.findOne = originalFindOne
         User_model.create = originalCreate
         bcrypt.hash = originalHash
+        if (originalInitialAdminEmails === undefined) {
+            delete process.env.INITIAL_ADMIN_EMAILS
+        } else {
+            process.env.INITIAL_ADMIN_EMAILS = originalInitialAdminEmails
+        }
     }
 })
 
@@ -463,5 +472,92 @@ test("deleteNote includes both note ID and owner in its database filter", async 
         assert.equal(res.statusCode, 200)
     } finally {
         Note_model.findOneAndDelete = originalDelete
+    }
+})
+
+test("role middleware rejects non-admin category mutations", async () => {
+    const res = responseRecorder()
+    let nextCalled = false
+    const originalFindById = User_model.findById
+    User_model.findById = () => ({
+        select: () => ({ lean: async () => ({ role: "user" }) })
+    })
+
+    try {
+        await requireRole("admin")(
+            { user: { userId, role: "admin" } },
+            res,
+            () => { nextCalled = true }
+        )
+
+        assert.equal(nextCalled, false)
+        assert.equal(res.statusCode, 403)
+        assert.equal(res.body.success, false)
+    } finally {
+        User_model.findById = originalFindById
+    }
+})
+
+test("role middleware allows current admins category mutations", async () => {
+    const res = responseRecorder()
+    let nextCalled = false
+    const originalFindById = User_model.findById
+    User_model.findById = () => ({
+        select: () => ({ lean: async () => ({ role: "admin" }) })
+    })
+
+    try {
+        await requireRole("admin")(
+            { user: { userId, role: "user" } },
+            res,
+            () => { nextCalled = true }
+        )
+
+        assert.equal(nextCalled, true)
+        assert.equal(res.statusCode, 200)
+        assert.equal(res.body, undefined)
+    } finally {
+        User_model.findById = originalFindById
+    }
+})
+
+test("CSV import creates authenticated notes and resolves category names", async () => {
+    const originalFind = Category_model.find
+    const originalInsertMany = Note_model.insertMany
+    let inserted
+
+    Category_model.find = () => ({
+        lean: async () => [
+            { _id: 2, category_name: "Work" },
+            { _id: 3, category_name: "Personal" }
+        ]
+    })
+    Note_model.insertMany = async (documents) => {
+        inserted = documents
+        return documents.map((document, index) => ({ _id: String(index + 1), ...document }))
+    }
+
+    try {
+        const res = responseRecorder()
+        await notes_controller.importCsv({
+            user: { userId },
+            file: {
+                originalname: "notes.csv",
+                buffer: Buffer.from(
+                    "title,content,category\n" +
+                    "First,Some work,Work\n" +
+                    "Second,\"Quoted, content\",Personal"
+                )
+            }
+        }, res)
+
+        assert.equal(res.statusCode, 201)
+        assert.equal(inserted.length, 2)
+        assert.equal(inserted[0].category, 2)
+        assert.equal(inserted[1].category, 3)
+        assert.ok(inserted.every((document) => document.userId === userId))
+    } finally {
+        Category_model.find = originalFind
+        Note_model.insertMany = originalInsertMany
     }
 })

@@ -2,7 +2,7 @@
 
 - Session: `51c40703-f8af-4f14-b4ba-0b1fcfffcfe3`
 - Dependency workflow session: `f4cf1d7b-aaed-4fad-8772-1fa0889b4393`
-- Project: `notes-app` (JavaScript/React frontend; npm)
+- Project: `frontend` (JavaScript/React frontend; npm)
 - Scope: all dependencies discovered in the explicitly selected package directory.
 - Version control: preserve existing workspace changes; do not create a branch or commit.
 
