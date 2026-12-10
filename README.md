@@ -127,6 +127,8 @@ Meeting notes,"Discuss launch plan",2
 
 Every imported note belongs to the currently signed-in user.
 
+Import [the Postman collection](./postman/mern-notes-app.postman_collection.json), set its `email` and `password` variables, then run **Sign up** and **Log in** in that order. The login request saves the JWT for subsequent requests. Category create/update/delete requests require an admin token; the collection’s CSV import request prompts you to select [the sample CSV](./postman/examples/notes.csv).
+
 ### 5. Build the frontend
 
 ```sh
