@@ -149,7 +149,37 @@ No root-level license has been selected for this repository yet. The `license` f
 
 ## Production Deployment
 
-The repository includes a Render Blueprint in `render.yaml` and a Vercel SPA rewrite in `frontend/vercel.json`. This prepares deployment configuration; you still need to create the provider services and supply your production domains and secrets.
+The repository includes a Vercel SPA rewrite in `frontend/vercel.json`. The existing Render Blueprint remains in `render.yaml` as a historical fallback until the Railway migration is verified.
+
+### Railway backend migration
+
+1. In Railway, create a project and add the existing GitHub repository as a service.
+2. Set the service **Root Directory** to `/backend`. Do not configure the frontend as part of this service.
+3. Keep **Builder** set to **Railpack**. Railway detects the Node.js backend; Railpack requires no Dockerfile or `railway.json` for this project.
+4. Use `npm ci` as the build command if a command override is desired. Use `npm start` as the start command. The backend package declares a compatible Node.js runtime and starts on Railway's assigned `PORT`.
+5. Set the service variables:
+   - `NODE_ENV=production`
+   - `MONGO_URI` — the existing MongoDB Atlas connection string, preserving the `notesapp` database
+   - `JWT_SECRET` — a private random secret of at least 32 characters
+   - `CORS_ORIGIN` — the exact Vercel frontend origin, such as `https://your-notes-app.vercel.app`; separate multiple origins with commas
+6. Configure `/health` as the Railway HTTP healthcheck path. The endpoint returns `200` only while MongoDB is connected and ready.
+7. In MongoDB Atlas Network Access, add the network rule permitted by your Railway plan. Prefer Railway static outbound IP allowances when available instead of a permissive temporary rule. If broad access is required, restrict database users and credentials and document the temporary exception; unrestricted `0.0.0.0/0` access has more security exposure.
+8. Deploy and verify `https://<railway-domain>/health` without exposing credentials.
+9. In Vercel, set `VITE_API_BASE_URL` to the Railway public base URL plus `/api`, for example `https://notesapp-api.up.railway.app/api`, and redeploy the frontend.
+
+Do not change or recreate the Atlas cluster or database collections as part of the migration. Railway and Vercel supply runtime configuration only; all existing application data remains in MongoDB Atlas.
+
+#### Railway troubleshooting
+
+- **Service does not start:** confirm the root directory is `/backend`, `npm start` is configured, and `MONGO_URI` and `JWT_SECRET` are present.
+- **Configuration exits during startup:** verify that `MONGO_URI` is a valid `mongodb://` or `mongodb+srv://` URI and `CORS_ORIGIN` contains exact origins without paths.
+- **Healthcheck fails:** verify Atlas Network Access and database credentials, then review Railway logs. `/health` returns `503` when MongoDB is disconnected or unavailable.
+- **Browser CORS error:** set `CORS_ORIGIN` to the exact Vercel origin, then redeploy the backend.
+- **Frontend still calls Render:** update `VITE_API_BASE_URL` in the Vercel Production environment and redeploy.
+
+#### Railway rollback
+
+Keep the existing Render service running until Railway health and smoke tests pass. If rollback is needed, set the Vercel `VITE_API_BASE_URL` back to the verified Render URL plus `/api`, redeploy the frontend, and remove or disable the Railway service only after traffic is restored.
 
 The Blueprint explicitly selects Render's **Free** web-service plan. Together with Atlas Free and Vercel Hobby, this avoids a recurring service charge, but free tiers have limits: Render sleeps after 15 minutes without traffic and can take about a minute to wake. Review each provider's billing page and do not upgrade plans or enable paid add-ons if you need to stay at $0.
 

@@ -54,6 +54,14 @@ const loadConfig = (env = process.env) => {
         errors.push("CORS_ORIGIN must contain only valid web origins without paths.")
     }
 
+    const port = typeof env.PORT === "string" || typeof env.PORT === "number"
+        ? String(env.PORT).trim()
+        : ""
+    const parsedPort = Number(port)
+    if (port && (!Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535)) {
+        errors.push("PORT must be an integer between 1 and 65535.")
+    }
+
     if (errors.length > 0) {
         const error = new Error(errors.join(" "))
         error.name = "ConfigurationError"
@@ -64,7 +72,7 @@ const loadConfig = (env = process.env) => {
         mongoUri,
         jwtSecret,
         corsOrigins: corsOrigins.length > 0 ? corsOrigins : ["http://localhost:5173"],
-        port: env.PORT || 3000
+        port: port ? parsedPort : 3000
     }
 }
 

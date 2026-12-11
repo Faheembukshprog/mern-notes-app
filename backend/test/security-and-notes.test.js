@@ -86,6 +86,16 @@ test("CORS only allows configured frontend origins", async () => {
       assert.equal(productionOriginResponse.headers.get("access-control-allow-origin"), "https://notes.example.com")
 })
 
+test("health endpoint reports database readiness", async () => {
+    const response = await fetch(`${baseUrl}/health`)
+    assert.equal(response.status, 503)
+    assert.deepEqual(await response.json(), {
+        status: "unavailable",
+        service: "notesapp-api",
+        database: "disconnected"
+    })
+})
+
 test("auth middleware attaches the verified user ID", async () => {
     const token = jwt.sign({ id: userId }, process.env.JWT_SECRET)
     const req = { headers: { authorization: `Bearer ${token}` } }

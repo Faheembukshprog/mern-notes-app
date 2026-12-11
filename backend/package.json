@@ -9,6 +9,9 @@
     "dev": "nodemon index.js",
     "set-role": "node scripts/set-role.js"
   },
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
